@@ -34,6 +34,33 @@ Optional AI-assistant tooling this repo declares (plugins, MCP servers, and how 
 **Paths resolve from the repo root**, inside every video:
 `compositions/<video>/assets/...`, never `assets/...`.
 
+## Editorial images: export at 2x
+
+Header and cover images for articles (blog hero, Medium cover, the 16:9
+cover masters) are exported at **2x their display size**, so the text baked
+into them stays sharp on Retina screens and when a browser downscales them on
+a 1x 2K screen.
+
+| Placement | Size | Format |
+|---|---|---|
+| threadbase.sh blog hero | 3200×1800 (16:9) | lossless WebP |
+| Medium cover | 3200×1800 (16:9) | PNG (Medium rejects WebP) |
+| DEV Community cover | 1000×420 | PNG; DEV re-encodes every cover to 1000×420, so a larger file gains nothing |
+
+Render the 2x file from the same source as the approved 1x one (headless
+Chrome at `--force-device-scale-factor=2` with the 1x window size), never by
+upscaling the 1x file. Check that the 1x render of the same source still
+matches the approved file before shipping the 2x one.
+
+The threadbase.sh hero is also served as a responsive `srcset`, so each
+screen loads a file close to its real pixel width. Next to the 1600-wide
+`hero.webp`, ship `hero-640.webp`, `hero-960.webp`, `hero-1280.webp`,
+`hero-1920.webp`, `hero-2560.webp` and `hero-3200.webp` (lossless WebP, same
+source) and list the widths in the post's `heroImageWidths` frontmatter.
+Render each at `--force-device-scale-factor=<width>/1600`; Chrome renders no
+smaller than half size, so make the 640 file by downscaling the 1280 render.
+Medium and DEV take a single image, so they get only the file in the table.
+
 ## Issue status updates
 
 Any change traceable to an existing issue ends with a status update on that issue — code, docs, tests, config, a revert, or a deletion all count. The issue is the record; a commit message, a PR body, or a chat reply is not a substitute.
