@@ -39,6 +39,20 @@ A video rebuilt from its storyboard (`compositions/<video>/scripts/assemble.sh`)
 comes out as a standalone page and is turned back into a template by
 `scripts/to-subcomposition.mjs <video>`, which `assemble.sh` runs last.
 
+## Light hero
+
+`compositions/threadbase-hero-drawn-light/` is the homepage hero for the site's light theme. It is generated, not hand-edited:
+
+```bash
+bash scripts/render-hero-light.sh   # writes renders/threadbase-hero-drawn-light/{hero.mp4,hero-540.mp4,poster.jpg}
+```
+
+`scripts/theme-light.mjs` copies the dark composition and maps its colour literals to the light palette (no filter, no inversion), and throws on any colour it has no rule for. Geometry, copy and timing are untouched, so a dark change reaches the light copy by re-running the script.
+
+The CLI renders only a composition that the project's `index.html` mounts, so the script renders from a throwaway project that mounts the light copy. It renders at 60fps and plays that back at half speed as 30fps (38s, 1140 frames): that reproduces the committed dark `hero.mp4` (46.7 dB against it) where doubling a 30fps render does not. The encode is x264 crf 23, bt709, faststart, no audio, the same as the dark set. No `hero.webm`: the site uses the two MP4s and the poster.
+
+`npm run check` does not cover the light copy, as the master reel does not mount it. `check` on a project that mounts it (the one the render script builds) gives the dark and light copies identical results (lint, runtime, motion and contrast clean, 0 layout findings by default). With `--samples 15 --at-transitions` both report the same 21 `text_occluded` errors on the ghost words behind the search card, so that finding is the dark composition's own.
+
 ## Pairing promo
 
 `compositions/threadbase-pairing/` — a 22.5s, 1080×1080 LinkedIn promo answering one
