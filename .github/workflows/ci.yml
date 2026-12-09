@@ -1,0 +1,49 @@
+name: CI
+
+# `npm run lint` is `hyperframes lint`, pinned in package.json. It checks every
+# composition for mistakes the renderer would silently turn into missing
+# visuals (unresolved assets, bad timing, broken sub-compositions).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint compositions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: hyperframes lint
+        run: |
+          set -euo pipefail
+          # lint exits 1 whenever it reports an error; the filter below decides.
+          npm run --silent lint -- --json > lint.raw || true
+          sed -n '/^{/,$p' lint.raw > lint.json
+          # No JSON at all means lint itself broke, which must fail the job.
+          jq -e '.findings' lint.json > /dev/null
+          # Recordings under compositions/*/source-footage/ are never committed
+          # (see CLAUDE.md), so a clip missing from there is expected on a
+          # fresh checkout. Any other error fails the job.
+          unexpected=$(jq '[.findings[]
+            | select(.severity == "error")
+            | select(
+                (.code == "missing_local_asset"
+                  and ([.message | scan("compositions/[^ ,]+\\.(?:mp4|MP4|mov|MOV)")]
+                       | length > 0 and all(contains("/source-footage/"))))
+                | not
+              )
+          ]' lint.json)
+          echo "errors reported: $(jq '.errorCount' lint.json), unexpected: $(jq 'length' <<<"$unexpected")"
+          if [ "$(jq 'length' <<<"$unexpected")" -ne 0 ]; then
+            jq -r '.[] | "::error::\(.code): \(.message)"' <<<"$unexpected"
+            exit 1
+          fi

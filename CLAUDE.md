@@ -145,6 +145,10 @@ npm run check
 
 Fix all errors before presenting the result. Warnings should be reviewed before rendering.
 
+CI (`.github/workflows/ci.yml`) runs `npm run lint` on every push to `main` and every pull request, and fails on any lint error.
+It ignores one case: a clip missing under `compositions/*/source-footage/`, because recordings are never committed.
+CI does not run `check`, which needs a browser and reports 21 known `text_occluded` errors on the hero composition.
+
 ## HyperFrames: Key Rules
 
 1. Every timed element needs `data-start`, `data-duration`, and `data-track-index`
